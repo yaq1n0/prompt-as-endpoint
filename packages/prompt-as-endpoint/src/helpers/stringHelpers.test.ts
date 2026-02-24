@@ -245,8 +245,8 @@ describe('getNamedKeys', () => {
     // Special cases
     {
       input: '{name} and {name} are friends',
-      expected: ['name', 'name'],
-      description: 'duplicate named keys',
+      expected: ['name'],
+      description: 'duplicate named keys (deduplicated)',
     },
     {
       input: 'User {user_id} has {total_2} items',

@@ -12,8 +12,11 @@ export const namedLenientFormat = (
   params: Record<string, string>
 ): string => input.replace(/{(\w+)}/g, (match, key) => params[key] || match);
 
-/** Takes in a string and returns all the named keys in the string
+/** Takes in a string and returns all the named keys in the string (deduplicated)
  * e.g. getNamedKeys('Hello {name}') => ['name']
  */
-export const getNamedKeys = (input: string): string[] =>
-  input.match(/{(\w+)}/g)?.map(match => match.replace(/[{}]/g, '')) || [];
+export const getNamedKeys = (input: string): string[] => [
+  ...new Set(
+    input.match(/{(\w+)}/g)?.map(match => match.replace(/[{}]/g, '')) || []
+  ),
+];
