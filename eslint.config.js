@@ -30,6 +30,8 @@ export default [
         Response: 'readonly',
         Request: 'readonly',
         Headers: 'readonly',
+        AbortSignal: 'readonly',
+        AbortController: 'readonly',
       },
     },
     plugins: {

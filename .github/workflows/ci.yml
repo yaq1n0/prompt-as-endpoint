@@ -12,8 +12,11 @@ concurrency:
 
 jobs:
   build_and_test:
-    name: CI
+    name: CI (Node ${{ matrix.node-version }})
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [22, 24]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -21,7 +24,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: ${{ matrix.node-version }}
           cache: 'npm'
 
       - name: Install dependencies
@@ -34,7 +37,8 @@ jobs:
         run: npm run type-check
 
       - name: Test
-        run: npm run test
+        # only test the core package, not the whole test suite, because the demo tests require Ollama
+        run: npm run test:core
 
       - name: Lint
         run: npm run lint
