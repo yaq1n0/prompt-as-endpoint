@@ -14,10 +14,7 @@ import {
   COVER_LETTER_INPUT,
   type CoverLetterOutput,
 } from './fixtures/cover-letter';
-import {
-  jobByCompany,
-  type JobAnnotation,
-} from './fixtures/annotate-jobs';
+import { jobByCompany, type JobAnnotation } from './fixtures/annotate-jobs';
 
 const TEST_PORT = HONO_PORT + 1; // 8081, avoids clashing with a running dev server
 const { post } = createClient(`http://localhost:${TEST_PORT}`);

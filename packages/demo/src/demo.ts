@@ -101,7 +101,9 @@ async function runAnnotateJobs() {
         j.annotation.seniorityLevel === 'lead')
   );
 
-  console.log(`  → ${remoteAndSenior.length} remote senior/lead role(s) found:`);
+  console.log(
+    `  → ${remoteAndSenior.length} remote senior/lead role(s) found:`
+  );
   for (const job of remoteAndSenior) {
     console.log(`    - ${job.title} @ ${job.company} (${job.applicationUrl})`);
   }

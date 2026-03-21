@@ -13,9 +13,9 @@
 import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
 import {
+  buildUserMessage,
   createEndpointHandler,
-  type LLMCall,
-  type LLMMessage,
+  createOllamaCall,
 } from 'prompt-as-endpoint';
 import z from 'zod';
 
@@ -25,32 +25,7 @@ export const HONO_PORT = 8080;
 
 const app = new Hono();
 
-const ollamaLLMCall: LLMCall = async (
-  messages: LLMMessage[]
-): Promise<string> => {
-  const response = await fetch(`${OLLAMA_BASE_URL}/api/chat`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: OLLAMA_MODEL,
-      messages,
-      stream: false,
-    }),
-  });
-
-  if (!response.ok) {
-    const body = await response.text();
-    throw new Error(`Ollama API error (${response.status}): ${body}`);
-  }
-
-  const data = (await response.json()) as {
-    message: { content: string };
-  };
-  if (!data.message?.content) {
-    throw new Error('Ollama returned an empty response');
-  }
-  return data.message.content;
-};
+const ollamaLLMCall = createOllamaCall({ host: OLLAMA_BASE_URL }, OLLAMA_MODEL);
 
 // --- Greet endpoint ---
 
@@ -71,6 +46,15 @@ const handleGreet = createEndpointHandler({
   prompt:
     'Greet {firstName} {lastName}. Respond with JSON only, no markdown. Include fields: peopleGreeted (number), greetingTitle (string), greetingNotes (string, optional).',
   call: ollamaLLMCall,
+  onInvalidJson: () =>
+    buildUserMessage({
+      content:
+        'Your response was not valid JSON. Return only a JSON object with fields: peopleGreeted (number), greetingTitle (string), greetingNotes (string, optional). No markdown, no explanation.',
+    }),
+  onInvalidType: (err: z.ZodError) =>
+    buildUserMessage({
+      content: `Validation error: ${err.message}\n\nReturn a JSON object with exactly: peopleGreeted (number), greetingTitle (string), greetingNotes (string, optional).`,
+    }),
 });
 
 // --- Cover letter endpoint ---
@@ -107,6 +91,15 @@ Return JSON with fields:
 - estimatedFitScore (number 0-10): how well the candidate fits the role`,
   call: ollamaLLMCall,
   maxRetries: 1,
+  onInvalidJson: () =>
+    buildUserMessage({
+      content:
+        'Your response was not valid JSON. Return only a JSON object with fields: coverLetter (string), keyStrengths (string[]), estimatedFitScore (number 0–10). No markdown.',
+    }),
+  onInvalidType: (err: z.ZodError) =>
+    buildUserMessage({
+      content: `Validation error: ${err.message}\n\nRequired fields: coverLetter (string), keyStrengths (array of up to 5 strings), estimatedFitScore (number between 0 and 10).`,
+    }),
 });
 
 // --- Job annotation endpoint ---
@@ -146,30 +139,33 @@ Return JSON with:
 - summary: 1-2 sentence plain English summary of the role`,
   call: ollamaLLMCall,
   maxRetries: 1,
+  onInvalidJson: () =>
+    buildUserMessage({
+      content:
+        'Your response was not valid JSON. Return only a JSON object with fields: seniorityLevel ("junior"|"mid"|"senior"|"lead"|"unknown"), isRemote (boolean), requiredSkills (string[]), yearsExperience (number|null), summary (string). No markdown.',
+    }),
+  onInvalidType: (err: z.ZodError) =>
+    buildUserMessage({
+      content: `Validation error: ${err.message}\n\nRequired fields: seniorityLevel (one of "junior", "mid", "senior", "lead", "unknown"), isRemote (boolean), requiredSkills (string[]), yearsExperience (number or null), summary (string).`,
+    }),
 });
 
 // --- Routes ---
-app.post('/greet', async c => {
-  const parsed = handleGreet.inputSchema.safeParse(
-    await c.req.json().catch(() => null)
-  );
-  if (!parsed.success) return c.json({ error: parsed.error.issues }, 400);
-  return c.json(await handleGreet(parsed.data));
-});
-app.post('/cover-letter', async c => {
-  const parsed = handleCoverLetter.inputSchema.safeParse(
-    await c.req.json().catch(() => null)
-  );
-  if (!parsed.success) return c.json({ error: parsed.error.issues }, 400);
-  return c.json(await handleCoverLetter(parsed.data));
-});
-app.post('/annotate-job', async c => {
-  const parsed = handleAnnotateJob.inputSchema.safeParse(
-    await c.req.json().catch(() => null)
-  );
-  if (!parsed.success) return c.json({ error: parsed.error.issues }, 400);
-  return c.json(await handleAnnotateJob(parsed.data));
-});
+const bindRoute = <TInput extends z.ZodObject<z.ZodRawShape>>(
+  path: string,
+  inputSchema: TInput,
+  handler: (input: z.infer<TInput>) => Promise<unknown>
+) => {
+  app.post(path, async c => {
+    const parsed = inputSchema.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json({ error: parsed.error.issues }, 400);
+    return c.json(await handler(parsed.data));
+  });
+};
+
+bindRoute('/greet', greetInputSchema, handleGreet);
+bindRoute('/cover-letter', coverLetterInputSchema, handleCoverLetter);
+bindRoute('/annotate-job', annotateJobInputSchema, handleAnnotateJob);
 
 // --- Error handling ---
 app.notFound(c => {
