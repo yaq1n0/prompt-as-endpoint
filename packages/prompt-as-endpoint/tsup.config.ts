@@ -1,7 +1,9 @@
 import { defineConfig } from 'tsup';
 
 export default defineConfig({
-  entry: ['src/index.ts'],
+  entry: {
+    index: 'src/index.ts',
+  },
   format: ['cjs', 'esm'],
   dts: true,
   sourcemap: true,
@@ -11,5 +13,5 @@ export default defineConfig({
   minify: false,
   target: 'es2022',
   outDir: 'dist',
-  external: [],
+  external: ['openai', '@anthropic-ai/sdk', 'ollama'],
 });

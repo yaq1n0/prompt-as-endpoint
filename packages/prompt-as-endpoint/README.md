@@ -14,33 +14,47 @@ npm install prompt-as-endpoint
 import { createEndpointHandler } from 'prompt-as-endpoint';
 import { z } from 'zod';
 
-// Define your response schema
-const schema = z.object({
-  greeting: z.string(),
-  mood: z.string(),
+const handler = createEndpointHandler({
+  inputSchema: z.object({ name: z.string(), style: z.string() }),
+  outputSchema: z.object({ greeting: z.string(), mood: z.string() }),
+  prompt: 'Greet {name} in a {style} way. Respond with JSON only.',
+  call: async (messages) => {
+    // call your LLM here, return the response string
+  },
 });
 
-// Wrap your llm call
-const call = async prompt => {
-  // Call your LLM here
-  const response = await llm.call(prompt);
-  return response; // Should return JSON string
-};
+// handler(input) returns a typed, validated result — wire it into your framework directly:
+```
 
-// Create handler
-const handler = createEndpointHandler(
-  schema,
-  'Greet {name} in a {style} way',
-  call
-);
+## Framework integration
 
-// Adapt your web framework to the the handler (framework dependent)
-const wrapHandler = (..., handler) => {... handler() ... }
+The handler is a plain async function. Wire it into your framework with a few lines:
 
-// Use in your endpoint
-app.mapGet('/greet', wrapHandler(..., handler);
+**Hono**
+```typescript
+app.post('/greet', async (c) => {
+  const parsed = handler.inputSchema.safeParse(await c.req.json());
+  if (!parsed.success) return c.json({ error: parsed.error.flatten() }, 400);
+  return c.json(await handler(parsed.data));
+});
+```
 
-// Returns validated { greeting: string, mood: string }
+**Express**
+```typescript
+app.post('/greet', async (req, res) => {
+  const parsed = handler.inputSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+  res.json(await handler(parsed.data));
+});
+```
+
+**Next.js App Router**
+```typescript
+export async function POST(request: NextRequest) {
+  const parsed = handler.inputSchema.safeParse(await request.json());
+  if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
+  return NextResponse.json(await handler(parsed.data));
+}
 ```
 
 ## License

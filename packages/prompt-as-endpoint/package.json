@@ -1,7 +1,7 @@
 {
   "name": "prompt-as-endpoint",
-  "version": "1.1.0",
-  "description": "Simple helper library for making HTTP endpoints that use LLMs to return schema-validated JSON responses.",
+  "version": "2.0.0",
+  "description": "Declare typed LLM-backed HTTP endpoints with Zod input/output schemas, prompt templates, and built-in retries. Works with Hono, Express, OpenAI, Ollama, and any OpenAI-compatible API.",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
@@ -38,7 +38,18 @@
     "endpoint",
     "json",
     "schema",
-    "validation"
+    "validation",
+    "zod",
+    "openai",
+    "ollama",
+    "anthropic",
+    "hono",
+    "express",
+    "fastify",
+    "nextjs",
+    "h3",
+    "structured-output",
+    "prompt-template"
   ],
   "author": "yaq1n0",
   "license": "MIT",
@@ -52,11 +63,14 @@
   },
   "homepage": "https://github.com/yaq1n0/prompt-as-endpoint#readme",
   "devDependencies": {
+    "@anthropic-ai/sdk": "^0.80.0",
     "@types/node": "^24.5.2",
     "@typescript-eslint/eslint-plugin": "^8.44.0",
     "@typescript-eslint/parser": "^8.44.0",
     "@vitest/coverage-v8": "^3.2.4",
-    "eslint": "^9.35.0",
+    "eslint": "^10.0.1",
+    "ollama": "^0.6.3",
+    "openai": "^6.32.0",
     "prettier": "^3.6.2",
     "tsup": "^8.5.0",
     "typescript": "^5.9.2",
@@ -67,6 +81,22 @@
   },
   "publishConfig": {
     "access": "public"
+  },
+  "peerDependencies": {
+    "@anthropic-ai/sdk": ">=0.20.0",
+    "ollama": ">=0.5.0",
+    "openai": ">=4.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@anthropic-ai/sdk": {
+      "optional": true
+    },
+    "ollama": {
+      "optional": true
+    },
+    "openai": {
+      "optional": true
+    }
   },
   "dependencies": {
     "zod": "^4.1.11"
