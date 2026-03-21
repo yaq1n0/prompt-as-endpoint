@@ -14,9 +14,11 @@
     "lint:fix": "npm run lint:fix --workspaces",
     "prettier": "npm run prettier --workspaces",
     "prettier:fix": "npm run prettier:fix --workspaces",
-    "clean": "rm -rf packages/*/dist",
-    "demo:dev": "npm run build && cd packages/prompt-as-endpoint-demo && npm run dev",
-    "demo:start": "npm run build && cd packages/prompt-as-endpoint-demo && npm run build && npm run start"
+    "test:core": "cd packages/prompt-as-endpoint && npm run test",
+    "demo": "cd packages/demo && npm run demo ",
+    "demo:dev": "cd packages/demo && npm run dev",
+    "demo:start": "cd packages/demo && npm run build && npm run start",
+    "demo:test": "cd packages/demo && npm run test"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

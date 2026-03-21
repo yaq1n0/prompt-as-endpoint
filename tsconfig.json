@@ -30,7 +30,7 @@
       "path": "./packages/prompt-as-endpoint"
     },
     {
-      "path": "./packages/prompt-as-endpoint-demo"
+      "path": "./packages/demo"
     }
   ]
 }
