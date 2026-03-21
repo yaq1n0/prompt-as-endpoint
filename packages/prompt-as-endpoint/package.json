@@ -1,7 +1,7 @@
 {
   "name": "prompt-as-endpoint",
   "version": "2.0.0",
-  "description": "Declare typed LLM-backed HTTP endpoints with Zod input/output schemas, prompt templates, and built-in retries. Works with Hono, Express, OpenAI, Ollama, and any OpenAI-compatible API.",
+  "description": "Declare typed LLM-backed HTTP endpoints with Zod input/output schemas, prompt templates, and built-in retries.",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
