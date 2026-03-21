@@ -7,7 +7,7 @@ import Anthropic, {
 } from '@anthropic-ai/sdk';
 import { Config, Ollama } from 'ollama';
 import OpenAI, { ClientOptions as OpenAIClientOptions } from 'openai';
-import type { LLMCall, LLMMessage } from './createEndpointHandler';
+import type { LLMCall, LLMMessage } from './models';
 
 /** Creates an LLMCall that uses the OpenAI chat completions API */
 export const createOpenAICall = (

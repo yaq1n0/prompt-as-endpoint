@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { namedLenientFormat } from './stringHelpers';
+import { extractJSON, namedLenientFormat } from './stringHelpers';
 
 describe('namedLenientFormat', () => {
   it.each<{
@@ -72,38 +72,71 @@ describe('namedLenientFormat', () => {
       expected: 'John vs jane',
       description: 'case-sensitive keys',
     },
+    // Non-word characters in placeholder names
+    {
+      input: 'Hello {name-test}',
+      params: { 'name-test': 'John' },
+      expected: 'Hello {name-test}',
+      description: 'hyphen in placeholder name (not matched)',
+    },
+    {
+      input: 'Price: ${price} and {tax.rate}%',
+      params: { price: '100', 'tax.rate': '8.5' },
+      expected: 'Price: $100 and {tax.rate}%',
+      description: 'dot in placeholder name (not matched)',
+    },
+    {
+      input: 'Contact: {email@domain} or {phone#}',
+      params: { 'email@domain': 'test@example.com', 'phone#': '555-1234' },
+      expected: 'Contact: {email@domain} or {phone#}',
+      description: 'special chars in placeholder name (not matched)',
+    },
+    // Malformed placeholders
+    {
+      input: 'Hello {name} {age world',
+      params: { name: 'John', age: '25' },
+      expected: 'Hello John {age world',
+      description: 'unclosed placeholder (ignored)',
+    },
+    {
+      input: 'Hello {name} {123} world',
+      params: { name: 'John' },
+      expected: 'Hello John {123} world',
+      description: 'numeric-only placeholder name (not matched)',
+    },
   ])('should handle $description', ({ input, params, expected }) => {
     expect(namedLenientFormat(input, params)).toBe(expected);
   });
+});
 
-  it('should only match word characters in placeholder names', () => {
-    // Test non-word characters in placeholder names
-    expect(
-      namedLenientFormat('Hello {name-test}', { 'name-test': 'John' })
-    ).toBe('Hello {name-test}');
-
-    expect(
-      namedLenientFormat('Price: ${price} and {tax.rate}%', {
-        price: '100',
-        'tax.rate': '8.5',
-      })
-    ).toBe('Price: $100 and {tax.rate}%');
-
-    expect(
-      namedLenientFormat('Contact: {email@domain} or {phone#}', {
-        'email@domain': 'test@example.com',
-        'phone#': '555-1234',
-      })
-    ).toBe('Contact: {email@domain} or {phone#}');
-  });
-
-  it('should handle malformed placeholders gracefully', () => {
-    expect(
-      namedLenientFormat('Hello {name} {age world', { name: 'John', age: '25' })
-    ).toBe('Hello John {age world');
-
-    expect(
-      namedLenientFormat('Hello {name} {123} world', { name: 'John' })
-    ).toBe('Hello John {123} world');
+describe('extractJSON', () => {
+  it.each<{ input: string; expected: string; description: string }>([
+    {
+      input: '{"key": "value"}',
+      expected: '{"key": "value"}',
+      description: 'plain JSON as-is',
+    },
+    {
+      input: '```json\n{"key": "value"}\n```',
+      expected: '{"key": "value"}',
+      description: 'strips ```json fences',
+    },
+    {
+      input: '```\n{"key": "value"}\n```',
+      expected: '{"key": "value"}',
+      description: 'strips ``` fences without language tag',
+    },
+    {
+      input: '  {"key": "value"}  ',
+      expected: '{"key": "value"}',
+      description: 'trims whitespace',
+    },
+    {
+      input: 'Here\'s the JSON:\n```json\n{"key": "value"}\n```',
+      expected: '{"key": "value"}',
+      description: 'handles preamble text before code fence',
+    },
+  ])('should handle $description', ({ input, expected }) => {
+    expect(extractJSON(input)).toBe(expected);
   });
 });

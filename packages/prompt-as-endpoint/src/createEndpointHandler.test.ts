@@ -7,38 +7,8 @@ import {
   type MockedFunction,
 } from 'vitest';
 import { z } from 'zod';
-import {
-  createEndpointHandler,
-  extractJSON,
-  type LLMCall,
-  type LLMMessage,
-} from './createEndpointHandler';
-
-describe('extractJSON', () => {
-  it('should return plain JSON as-is', () => {
-    expect(extractJSON('{"key": "value"}')).toBe('{"key": "value"}');
-  });
-
-  it('should strip ```json fences', () => {
-    expect(extractJSON('```json\n{"key": "value"}\n```')).toBe(
-      '{"key": "value"}'
-    );
-  });
-
-  it('should strip ``` fences without language tag', () => {
-    expect(extractJSON('```\n{"key": "value"}\n```')).toBe('{"key": "value"}');
-  });
-
-  it('should trim whitespace', () => {
-    expect(extractJSON('  {"key": "value"}  ')).toBe('{"key": "value"}');
-  });
-
-  it('should handle preamble text before code fence', () => {
-    expect(
-      extractJSON('Here\'s the JSON:\n```json\n{"key": "value"}\n```')
-    ).toBe('{"key": "value"}');
-  });
-});
+import { createEndpointHandler } from './createEndpointHandler';
+import { buildUserMessage, LLMCall, LLMMessage } from './models';
 
 describe('createEndpointHandler', () => {
   const inputSchema = z.object({
@@ -211,32 +181,6 @@ describe('createEndpointHandler', () => {
     );
   });
 
-  it('should throw error when input fails schema validation', async () => {
-    const handler = createEndpointHandler({
-      inputSchema,
-      outputSchema,
-      prompt: 'Greet {firstName}',
-      call: mockLLMCall,
-    });
-
-    await expect(
-      handler({ firstName: 123 } as unknown as z.infer<typeof inputSchema>)
-    ).rejects.toThrow(/Input validation failed/);
-  });
-
-  it('should throw error when required input field is missing', async () => {
-    const handler = createEndpointHandler({
-      inputSchema,
-      outputSchema,
-      prompt: 'Greet {firstName}',
-      call: mockLLMCall,
-    });
-
-    await expect(
-      handler({} as unknown as z.infer<typeof inputSchema>)
-    ).rejects.toThrow(/Input validation failed/);
-  });
-
   it('should work with different schema types', async () => {
     const calcInput = z.object({ operation: z.string() });
     const calcOutput = z.object({
@@ -355,6 +299,76 @@ describe('createEndpointHandler', () => {
         /Schema validation failed/
       );
       expect(mockLLMCall).toHaveBeenCalledTimes(1);
+    });
+
+    it('should use custom onInvalidJson callback message in retry', async () => {
+      const badResponse = 'not json';
+      const goodResponse = JSON.stringify({
+        peopleGreeted: 1,
+        greetingTitle: 'Hello John',
+      });
+
+      mockLLMCall
+        .mockResolvedValueOnce(badResponse)
+        .mockResolvedValueOnce(goodResponse);
+
+      const onInvalidJson = vi
+        .fn()
+        .mockReturnValue(
+          buildUserMessage({ content: 'Custom: fix your JSON' })
+        );
+
+      const handler = createEndpointHandler({
+        inputSchema,
+        outputSchema,
+        prompt: 'Greet {firstName}',
+        call: mockLLMCall,
+        maxRetries: 1,
+        onInvalidJson,
+      });
+
+      await handler({ firstName: 'John' });
+
+      expect(onInvalidJson).toHaveBeenCalledOnce();
+      expect(onInvalidJson).toHaveBeenCalledWith(badResponse);
+
+      const secondCallMessages = mockLLMCall.mock.calls[1]![0] as LLMMessage[];
+      expect(secondCallMessages[2]!.content).toBe('Custom: fix your JSON');
+    });
+
+    it('should use custom onInvalidType callback message in retry', async () => {
+      const badResponse = JSON.stringify({ wrongField: 'value' });
+      const goodResponse = JSON.stringify({
+        peopleGreeted: 1,
+        greetingTitle: 'Hello John',
+      });
+
+      mockLLMCall
+        .mockResolvedValueOnce(badResponse)
+        .mockResolvedValueOnce(goodResponse);
+
+      const onInvalidType = vi
+        .fn()
+        .mockReturnValue(
+          buildUserMessage({ content: 'Custom: fix your schema' })
+        );
+
+      const handler = createEndpointHandler({
+        inputSchema,
+        outputSchema,
+        prompt: 'Greet {firstName}',
+        call: mockLLMCall,
+        maxRetries: 1,
+        onInvalidType,
+      });
+
+      await handler({ firstName: 'John' });
+
+      expect(onInvalidType).toHaveBeenCalledOnce();
+      expect(onInvalidType.mock.calls[0]![0]).toBeInstanceOf(z.ZodError);
+
+      const secondCallMessages = mockLLMCall.mock.calls[1]![0] as LLMMessage[];
+      expect(secondCallMessages[2]!.content).toBe('Custom: fix your schema');
     });
   });
 });

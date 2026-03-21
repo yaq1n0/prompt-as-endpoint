@@ -1,12 +1,20 @@
-export { namedLenientFormat } from './stringHelpers';
+export {
+  buildAssistantMessage,
+  buildSystemMessage,
+  buildUserMessage,
+  type AssistantMessage,
+  type LLMCall,
+  type LLMMessage,
+  type SystemMessage,
+  type UserMessage,
+} from './models';
+
+export { extractJSON, namedLenientFormat } from './stringHelpers';
 
 export {
   createEndpointHandler,
-  extractJSON,
   type CreateEndpointHandlerOptions,
   type EndpointHandler,
-  type LLMCall,
-  type LLMMessage,
 } from './createEndpointHandler';
 
 export {
